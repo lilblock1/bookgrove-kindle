@@ -146,11 +146,20 @@ int ks_open_text_book(KsApp *app, const char *path) {
     app->screen = KS_READER;
     for (size_t i = 0; i < app->count; ++i) {
         if (strcmp(app->books[i].path, path) == 0) {
-            app->books[i].opened = true;
+            KsBook *book = &app->books[i];
+            book->opened = true;
             app->selected = i;
+            size_t pages = (app->reader_line_count + 35U) / 36U;
+            if (pages > 0 && book->progress > 0) {
+                app->reader_page = book->progress >= 100
+                    ? pages - 1
+                    : ((size_t)book->progress * pages) / 100U;
+                if (app->reader_page >= pages) app->reader_page = pages - 1;
+            }
             break;
         }
     }
+    ks_save_progress(app);
     snprintf(app->status, sizeof(app->status), "Opened text book");
     return 0;
 }
