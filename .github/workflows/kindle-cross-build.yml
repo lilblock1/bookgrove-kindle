@@ -30,6 +30,52 @@ jobs:
             exit 1
           }
 
+      - name: Patch bounded EINTR retries into Kindle refresh ioctls
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("FBInk/fbink.c")
+          source = path.read_text()
+
+          # The device log shows FBInk currently takes the generic Kindle
+          # path. Retry both the generic and MediaTek update ioctl so the
+          # refresh can recover if the kernel interrupts submission.
+          replacements = {
+              "int rv = ioctl(fbfd, MXCFB_SEND_UPDATE, &update);": """int rv;
+          \tfor (unsigned int attempt = 0U;; ++attempt) {
+          \t\trv = ioctl(fbfd, MXCFB_SEND_UPDATE, &update);
+          \t\tif (rv >= 0 || errno != EINTR || attempt >= 4U) {
+          \t\t\tbreak;
+          \t\t}
+          \t}""",
+              "int rv = ioctl(fbfd, MXCFB_SEND_UPDATE_MTK, &update);": """int rv;
+          \tfor (unsigned int attempt = 0U;; ++attempt) {
+          \t\trv = ioctl(fbfd, MXCFB_SEND_UPDATE_MTK, &update);
+          \t\tif (rv >= 0 || errno != EINTR || attempt >= 4U) {
+          \t\t\tbreak;
+          \t\t}
+          \t}"""
+          }
+
+          for old, new in replacements.items():
+              count = source.count(old)
+              if count != 1:
+                  raise SystemExit(f"Expected one occurrence of {old!r}, found {count}; refusing to patch")
+              source = source.replace(old, new, 1)
+
+          # Fail the build if the upstream source no longer recognizes this
+          # model in its new-format serial-number mapping.
+          start = source.index("is_kindle_device_new(uint32_t dev)")
+          end = source.index("\nstatic ", start + 1)
+          mapping = source[start:end]
+          if "case 0xE75u:" not in mapping or "deviceQuirks.isMTK" not in mapping:
+              raise SystemExit("Kindle Basic 2024 (0xE75) MTK mapping missing from is_kindle_device_new")
+
+          path.write_text(source)
+          print("Patched bounded EINTR retries and verified the 0xE75 MTK mapping")
+          PY
+
       - name: Build a Kindle-targeted static FBInk library
         run: |
           make -C FBInk staticlib \
