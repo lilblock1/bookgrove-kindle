@@ -68,9 +68,10 @@ jobs:
 
           # Fail the build if the upstream source no longer recognizes this
           # model in its new-format serial-number mapping.
-          start = source.index("is_kindle_device_new(uint32_t dev)")
-          end = source.index("\nstatic ", start + 1)
-          mapping = source[start:end]
+          device_ids = Path("FBInk/fbink_device_id.c").read_text()
+          start = device_ids.index("is_kindle_device_new(uint32_t dev)")
+          end = device_ids.index("\nstatic ", start + 1)
+          mapping = device_ids[start:end]
           if "case 0xE75u:" not in mapping or "deviceQuirks.isMTK" not in mapping:
               raise SystemExit("Kindle Basic 2024 (0xE75) MTK mapping missing from is_kindle_device_new")
 
