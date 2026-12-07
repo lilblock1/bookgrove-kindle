@@ -15,7 +15,7 @@
 
 **Early native scaffold — not an installable release yet.**
 
-The native C scaffold includes a framebuffer UI layer using FBInk for low-level drawing, basic library scanning, an initial TXT/Markdown reader, touch input, and saved settings. EPUB/PDF rendering, embedded cover extraction, full metadata indexing, and the Kindle-compatible cross-build still need implementation and device testing.
+The native C scaffold includes a framebuffer UI layer using FBInk for low-level drawing, basic library scanning, an initial TXT/Markdown reader, touch input, saved settings, and per-book reading progress under `/mnt/us/bookgrove/progress.tsv`. EPUB/PDF rendering, embedded cover extraction, full metadata indexing, and the Kindle-compatible cross-build still need implementation and device testing.
 
 Do not install this source as a firmware update. It does not replace the Kindle OS, and it has not yet been validated on the physical KT6.
 
