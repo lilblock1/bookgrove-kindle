@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 200809L
 #include "kindle_shelf.h"
 #include <fbink.h>
 #include <stdio.h>
