@@ -22,37 +22,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc-arm-linux-gnueabihf binutils-arm-linux-gnueabihf make git zip
 
-      - name: Fetch FBInk source
+      - name: Fetch current FBInk source with native Kindle 2024 mapping
         run: |
-          git clone --depth 1 --branch v1.25.0 --recurse-submodules https://github.com/NiLuJe/FBInk.git FBInk
-
-      - name: Add experimental Kindle Basic 2024 (3KM) device mapping
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-
-          path = Path("FBInk/fbink_device_id.c")
-          source = path.read_text()
-          anchor = "\t\tcase 0x84Du:    // KT5"
-          mapping = """\t\tcase 0xE75u:    // KT6 / Kindle Basic 2024 (3KM; experimental mapping)
-          \t\t\tdeviceQuirks.isKindleMTK   = true;
-          \t\t\tdeviceQuirks.hasEclipseWfm = true;
-          \t\t\tdeviceQuirks.screenDPI     = 300U;
-          \t\t\t// Flawfinder: ignore
-          \t\t\tstrncpy(deviceQuirks.deviceName, "Basic 5", sizeof(deviceQuirks.deviceName) - 1U);
-          \t\t\t// Flawfinder: ignore
-          \t\t\tstrncpy(deviceQuirks.deviceCodename, "Rossini", sizeof(deviceQuirks.deviceCodename) - 1U);
-          \t\t\t// Flawfinder: ignore
-          \t\t\tstrncpy(deviceQuirks.devicePlatform, "Bellatrix", sizeof(deviceQuirks.devicePlatform) - 1U);
-          \t\t\treturn true;
-          """
-          if source.count(anchor) != 1:
-              raise SystemExit("Could not find unique FBInk KT5 mapping anchor; refusing to patch")
-          if "case 0xE75u:" in source:
-              raise SystemExit("KT6 mapping already exists; refusing duplicate patch")
-          path.write_text(source.replace(anchor, mapping + anchor, 1))
-          print("Added experimental 3KM/KT6 MediaTek refresh mapping")
-          PY
+          git clone --depth 1 --recurse-submodules https://github.com/NiLuJe/FBInk.git FBInk
+          grep -q 'case 0xE75u:' FBInk/fbink_device_id.c || {
+            echo "Fetched FBInk source does not contain the Kindle Basic 2024 (0xE75) mapping" >&2
+            exit 1
+          }
 
       - name: Build a Kindle-targeted static FBInk library
         run: |
