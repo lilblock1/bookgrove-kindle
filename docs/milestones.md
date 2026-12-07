@@ -5,6 +5,7 @@
 - [x] Scan the app-owned books directory and Kindle documents folder.
 - [x] Add a basic TXT/Markdown reader screen.
 - [x] Add an independent touch event loop and persistent settings.
+- [x] Persist per-book reading progress and finished/unread status under `/mnt/us/bookgrove/`.
 - [x] Add a host-only C syntax-check target.
 - [ ] Build against the actual Kindle hard-float sysroot and a matching FBInk library.
 - [ ] Verify rendering dimensions, refresh behavior and touch coordinate calibration on KT6.
