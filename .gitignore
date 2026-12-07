@@ -1,0 +1,5 @@
+/build/
+/src/*.o
+*.core
+*.log
+.DS_Store
