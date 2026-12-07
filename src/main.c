@@ -26,9 +26,11 @@ int main(int argc, char **argv) {
 
     ks_load_settings(&app);
     ks_scan_library(&app);
+    ks_load_progress(&app);
     ks_render(&app);
     int rc = ks_touch_loop(&app);
     ks_save_settings(&app);
+    ks_save_progress(&app);
     (void)ks_fbink_close();
     return rc == 0 ? 0 : 1;
 }
