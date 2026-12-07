@@ -2,6 +2,8 @@
 #include <fbink.h>
 #include <stdio.h>
 #include <string.h>
+#include <errno.h>
+#include <time.h>
 
 static int fbfd = FBFD_AUTO;
 static FBInkConfig cfg;
@@ -52,7 +54,25 @@ static void image_at(int x, int y, int w, int h, const char *path) {
 static void refresh(void) {
     FBInkConfig c = cfg;
     c.no_refresh = false;
-    (void)fbink_refresh(fbfd, 0, 0, (uint32_t)sw, (uint32_t)sh, &c);
+
+    /*
+     * On some Kindle kernels the EPDC refresh ioctl can be interrupted
+     * (EINTR), e.g. while the stock UI is also scheduling display updates.
+     * Retry only that transient failure; do not loop indefinitely or change
+     * Kindle services/system state.
+     */
+    for (unsigned int attempt = 0; attempt < 3U; ++attempt) {
+        errno = 0;
+        int rc = fbink_refresh(fbfd, 0, 0, (uint32_t)sw, (uint32_t)sh, &c);
+        if (rc >= 0 || errno != EINTR) {
+            return;
+        }
+
+        if (attempt < 2U) {
+            const struct timespec pause = { .tv_sec = 0, .tv_nsec = 50000000L };
+            (void)nanosleep(&pause, NULL);
+        }
+    }
 }
 
 static void clear_screen(void) {
