@@ -26,6 +26,31 @@ jobs:
         run: |
           git clone --depth 1 --branch v1.25.0 --recurse-submodules https://github.com/NiLuJe/FBInk.git FBInk
 
+      - name: Add experimental Kindle Basic 2024 (3KM) device mapping
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("FBInk/fbink_device_id.c")
+          source = path.read_text()
+          anchor = "\t\tcase 0x84Du:    // KT5"
+          mapping = """\t\tcase 0xE75u:    // KT6 / Kindle Basic 2024 (3KM; experimental mapping)
+          \t\t\tdeviceQuirks.isMTK         = true;
+          \t\t\tdeviceQuirks.hasEclipseWfm = true;
+          \t\t\tdeviceQuirks.screenDPI     = 300U;
+          \t\t\tstrtcpy(deviceQuirks.deviceName, "Basic 5", sizeof(deviceQuirks.deviceName));
+          \t\t\tstrtcpy(deviceQuirks.deviceCodename, "Rossini", sizeof(deviceQuirks.deviceCodename));
+          \t\t\tstrtcpy(deviceQuirks.devicePlatform, "Bellatrix", sizeof(deviceQuirks.devicePlatform));
+          \t\t\treturn true;
+          """
+          if source.count(anchor) != 1:
+              raise SystemExit("Could not find unique FBInk KT5 mapping anchor; refusing to patch")
+          if "case 0xE75u:" in source:
+              raise SystemExit("KT6 mapping already exists; refusing duplicate patch")
+          path.write_text(source.replace(anchor, mapping + anchor, 1))
+          print("Added experimental 3KM/KT6 MediaTek refresh mapping")
+          PY
+
       - name: Build a Kindle-targeted static FBInk library
         run: |
           make -C FBInk staticlib \
