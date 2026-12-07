@@ -56,5 +56,7 @@ int ks_screen_height(void);
 int ks_fbink_close(void);
 void ks_save_settings(const KsApp *app);
 void ks_load_settings(KsApp *app);
+void ks_load_progress(KsApp *app);
+void ks_save_progress(const KsApp *app);
 
 #endif
