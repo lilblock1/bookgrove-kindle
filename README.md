@@ -19,14 +19,6 @@ The native C scaffold includes a framebuffer UI layer using FBInk for low-level 
 
 Do not install this source as a firmware update. It does not replace the Kindle OS, and it has not yet been validated on the physical KT6.
 
-## Safety rules
-
-- Do not overwrite Kindle firmware, kernel, recovery, or system partitions.
-- Do not stop or disable Kindle services as part of early testing.
-- Launch manually while testing; do not install automatic startup until display, touch, sleep/wake, exit, and recovery have been verified.
-- Keep settings and caches under the app's own `/mnt/us/bookgrove/` directory.
-- Validate all build outputs against the device's actual ABI and system libraries before running them.
-
 ## Build and checks
 
 See [docs/building.md](docs/building.md) for native build prerequisites. A host-only syntax check is available:
