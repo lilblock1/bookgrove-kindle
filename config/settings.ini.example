@@ -1,0 +1,7 @@
+# BookGrove settings (the app creates its own settings.ini)
+view=0
+font_size=2
+margin=2
+line_spacing=1
+show_status=1
+show_progress=1
