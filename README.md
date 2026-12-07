@@ -2,8 +2,6 @@
 
 **BookGrove** is an independent, customizable reader and library UI for the jailbroken 2024 Kindle Basic (11th gen, KT6) running Kindle firmware 5.17.1.0.4.
 
-It is a standalone project—not KOReader, not a KOReader plugin, and not a fork of the Bookshelf plugin. The Bookshelf plugin is a visual/interaction reference only.
-
 ## Project direction
 
 - A home/library inspired by the approved BookGrove v9 prototype.
@@ -17,7 +15,7 @@ It is a standalone project—not KOReader, not a KOReader plugin, and not a fork
 
 **Early native scaffold — not an installable release yet.**
 
-The first native C scaffold includes a framebuffer UI layer using FBInk as a low-level drawing dependency, basic library scanning, a simple TXT/Markdown reader, touch input, and saved settings. EPUB/PDF rendering, embedded cover extraction, full metadata indexing, and the Kindle-compatible cross-build still need implementation and device testing.
+The native C scaffold includes a framebuffer UI layer using FBInk for low-level drawing, basic library scanning, an initial TXT/Markdown reader, touch input, and saved settings. EPUB/PDF rendering, embedded cover extraction, full metadata indexing, and the Kindle-compatible cross-build still need implementation and device testing.
 
 Do not install this source as a firmware update. It does not replace the Kindle OS, and it has not yet been validated on the physical KT6.
 
@@ -26,24 +24,26 @@ Do not install this source as a firmware update. It does not replace the Kindle 
 - Do not overwrite Kindle firmware, kernel, recovery, or system partitions.
 - Do not stop or disable Kindle services as part of early testing.
 - Launch manually while testing; do not install automatic startup until display, touch, sleep/wake, exit, and recovery have been verified.
-- Keep settings and caches under the app's own /mnt/us/bookgrove/ directory.
+- Keep settings and caches under the app's own `/mnt/us/bookgrove/` directory.
 - Validate all build outputs against the device's actual ABI and system libraries before running them.
 
 ## Build and checks
 
-See docs/building.md for native build prerequisites. A host-only syntax check is available:
+See [docs/building.md](docs/building.md) for native build prerequisites. A host-only syntax check is available:
 
-    make check
+```sh
+make check
+```
 
-A device binary requires a compiler/sysroot compatible with the Kindle firmware and FBInk built for the same target. Host compilation alone does not prove the binary will run on the Kindle.
+A device binary requires a compiler/sysroot compatible with the Kindle firmware and an FBInk library built for the same target. Host compilation alone does not prove the binary will run on the Kindle.
 
 ## Roadmap
 
-See docs/milestones.md and docs/reader-engine-design.md.
+See [docs/milestones.md](docs/milestones.md) and [docs/reader-engine-design.md](docs/reader-engine-design.md).
 
 ## Third-party component
 
-FBInk is used solely for low-level E Ink framebuffer drawing and refresh. It is a separate GPL-3.0-or-later dependency: https://github.com/NiLuJe/FBInk. This project does not include KOReader's runtime, source modules, plugin API, or reader UI.
+[FBInk](https://github.com/NiLuJe/FBInk) is used solely for low-level E Ink framebuffer drawing and refresh. It is a separate GPL-3.0-or-later dependency.
 
 ## Target device
 
