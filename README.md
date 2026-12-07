@@ -27,7 +27,7 @@ See [docs/building.md](docs/building.md) for native build prerequisites. A host-
 make check
 ```
 
-A device binary requires a compiler/sysroot compatible with the Kindle firmware and an FBInk library built for the same target. Host compilation alone does not prove the binary will run on the Kindle.
+A device binary requires a compiler/sysroot compatible with the Kindle firmware and an FBInk library built for the same target. Host compilation alone does not prove the binary will run on the Kindle. The [Kindle ARMHF cross-build workflow](.github/workflows/kindle-cross-build.yml) also verifies the Kindle Basic 2024 (0xE75) mapping in upstream FBInk and packages a static ARMHF test build.
 
 ## Roadmap
 
