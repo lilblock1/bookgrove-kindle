@@ -11,15 +11,18 @@ static int sw, sh;
 static int px(int x) { return x * sw / 600; }
 static int py(int y) { return y * sh / 800; }
 
+/*
+ * FBInk v1.25.0 does not expose fbink_fill_rect_gray. Keep this helper
+ * intentionally inert until a supported rectangle-drawing backend is added;
+ * this avoids linking against a nonexistent API. Text and image rendering
+ * continue to use FBInk.
+ */
 static void rect(int x, int y, int w, int h, unsigned char shade) {
-    FBInkRect r;
-    r.left = (unsigned short)px(x);
-    r.top = (unsigned short)py(y);
-    r.width = (unsigned short)(px(w) > 0 ? px(w) : 1);
-    r.height = (unsigned short)(py(h) > 0 ? py(h) : 1);
-    FBInkConfig c = cfg;
-    c.no_refresh = true;
-    (void)fbink_fill_rect_gray(fbfd, &c, &r, false, shade);
+    (void)x;
+    (void)y;
+    (void)w;
+    (void)h;
+    (void)shade;
 }
 
 static void text_at(int x, int y, const char *text, int mult, bool centered) {
