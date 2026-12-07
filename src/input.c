@@ -2,6 +2,27 @@
 #include <stdio.h>
 #include <string.h>
 
+static void save_current_progress(KsApp *app) {
+    if (!app || app->reader_line_count == 0) return;
+    size_t pages = (app->reader_line_count + 35U) / 36U;
+    unsigned progress = 0;
+    if (pages > 0 && app->reader_page + 1 >= pages) {
+        progress = 100;
+    } else {
+        size_t line = app->reader_page * 36U;
+        progress = (unsigned)(line * 100U / app->reader_line_count);
+    }
+    if (progress > 100) progress = 100;
+    for (size_t i = 0; i < app->count; ++i) {
+        if (strcmp(app->books[i].path, app->reader_path) == 0) {
+            app->books[i].opened = true;
+            app->books[i].progress = progress;
+            ks_save_progress(app);
+            return;
+        }
+    }
+}
+
 void ks_handle_tap(KsApp *app, int x, int y, int width, int height) {
     (void)width; (void)height;
     if (!app) return;
@@ -62,6 +83,7 @@ void ks_handle_tap(KsApp *app, int x, int y, int width, int height) {
                 app->screen = KS_INFO;
             } else if (option == 4 && app->selected < app->count) {
                 app->books[app->selected].finished = !app->books[app->selected].finished;
+                ks_save_progress(app);
                 app->screen = KS_HOME;
             } else if (option == 6) {
                 app->screen = KS_HOME;
@@ -72,10 +94,13 @@ void ks_handle_tap(KsApp *app, int x, int y, int width, int height) {
         }
     } else if (app->screen == KS_READER) {
         if (y < 60) app->screen = KS_BOOK_MENU;
-        else if (x < 300) { if (app->reader_page > 0) --app->reader_page; }
-        else {
+        else if (x < 300) {
+            if (app->reader_page > 0) --app->reader_page;
+            save_current_progress(app);
+        } else {
             size_t pages = (app->reader_line_count + 35) / 36;
             if (app->reader_page + 1 < pages) ++app->reader_page;
+            save_current_progress(app);
         }
     } else if (app->screen == KS_SETTINGS) {
         if (y < 60) app->screen = KS_HOME;
