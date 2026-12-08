@@ -98,7 +98,6 @@ static void add_device(const char *path) {
         close(fd);
         return;
     }
-    char message[200];
     snprintf(message, sizeof(message), "accepted %s (%s), X=%d..%d Y=%d..%d",
              path, d->name[0] ? d->name : "unnamed", d->min_x, d->max_x, d->min_y, d->max_y);
     touch_log(message);
