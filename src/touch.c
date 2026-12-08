@@ -22,6 +22,11 @@ typedef struct {
 static TouchDevice devices[KS_TOUCH_MAX];
 static size_t device_count;
 
+static void touch_log(const char *message) {
+    fprintf(stderr, "[BookGrove:touch] %s\n", message);
+    fflush(stderr);
+}
+
 static int test_bit(unsigned int bit, const unsigned long *array) {
     return (int)((array[bit / (8 * sizeof(unsigned long))] >> (bit % (8 * sizeof(unsigned long)))) & 1UL);
 }
@@ -60,18 +65,27 @@ static void add_device(const char *path) {
     d->max_x = xi.maximum;
     d->min_y = yi.minimum;
     d->max_y = yi.maximum;
-    (void)ioctl(fd, EVIOCGNAME(sizeof(d->name)), d->name);
+    (void)ioctl(fd, EVIOCGNAME(sizeof(d->name) - 1), d->name);
+    d->name[sizeof(d->name) - 1] = '\0';
     if (strstr(d->name, "accelerometer") || strstr(d->name, "Accelerometer") ||
         strstr(d->name, "gpio-keys")) {
         close(fd);
         return;
     }
+    char message[200];
+    snprintf(message, sizeof(message), "accepted %s (%s), X=%d..%d Y=%d..%d",
+             path, d->name[0] ? d->name : "unnamed", d->min_x, d->max_x, d->min_y, d->max_y);
+    touch_log(message);
     ++device_count;
 }
 
 static void scan_touch_devices(void) {
+    touch_log("scanning /dev/input for touch devices");
     DIR *dir = opendir("/dev/input");
-    if (!dir) return;
+    if (!dir) {
+        touch_log("cannot open /dev/input");
+        return;
+    }
     struct dirent *entry;
     while ((entry = readdir(dir)) != NULL && device_count < KS_TOUCH_MAX) {
         if (strncmp(entry->d_name, "event", 5) != 0) continue;
@@ -80,6 +94,9 @@ static void scan_touch_devices(void) {
         add_device(path);
     }
     closedir(dir);
+    char message[96];
+    snprintf(message, sizeof(message), "touch-device scan complete: %u accepted", (unsigned int)device_count);
+    touch_log(message);
 }
 
 static int scale_coord(int raw, int min, int max, int extent) {
@@ -102,39 +119,51 @@ static void process_event(KsApp *app, TouchDevice *d, const struct input_event *
             int w = ks_screen_width(), h = ks_screen_height();
             int x = scale_coord(d->x, d->min_x, d->max_x, w) * 600 / (w ? w : 600);
             int y = scale_coord(d->y, d->min_y, d->max_y, h) * 800 / (h ? h : 800);
-            fprintf(stderr, "[BookGrove] touch release: raw=(%d,%d), scaled=(%d,%d), screen=%d\n", d->x, d->y, x, y, (int)app->screen);\n            fflush(stderr);\n            ks_handle_tap(app, x, y, 600, 800);\n            fprintf(stderr, "[BookGrove] tap handler returned\n");\n            fflush(stderr);
+            char message[128];
+            snprintf(message, sizeof(message), "touch release: raw=(%d,%d), scaled=(%d,%d), screen=%d",
+                     d->x, d->y, x, y, (int)app->screen);
+            touch_log(message);
+            ks_handle_tap(app, x, y, 600, 800);
+            touch_log("tap handler returned");
         }
     }
 }
 
 int ks_touch_loop(KsApp *app) {
-    fprintf(stderr, "[BookGrove] touch loop: scanning /dev/input\\n");
-    fflush(stderr);
+    touch_log("touch loop entered");
     scan_touch_devices();
-    fprintf(stderr, "[BookGrove] touch loop: found %zu candidate device(s)\\n", device_count);
-    fflush(stderr);
     if (!device_count) {
         fprintf(stderr, "BookGrove: no touch input device found; check /dev/input/event* permissions and device mapping.\n");
+        fflush(stderr);
         return -1;
     }
     struct pollfd fds[KS_TOUCH_MAX];
     for (size_t i = 0; i < device_count; ++i) {
         fds[i].fd = devices[i].fd;
         fds[i].events = POLLIN;
+        fds[i].revents = 0;
     }
+    touch_log("entering poll for touch events");
     for (;;) {
         int rc = poll(fds, (nfds_t)device_count, -1);
         if (rc < 0) {
             if (errno == EINTR) continue;
+            touch_log("poll failed with a non-EINTR error");
             return -1;
         }
-        fprintf(stderr, "[BookGrove] touch loop: poll returned %d\\n", rc);
-        fflush(stderr);
         for (size_t i = 0; i < device_count; ++i) {
+            if (fds[i].revents & (POLLERR | POLLHUP | POLLNVAL)) {
+                touch_log("input device poll error/hangup; skipping descriptor");
+                continue;
+            }
             if (!(fds[i].revents & POLLIN)) continue;
             struct input_event ev;
-            while (read(fds[i].fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
+            ssize_t n;
+            while ((n = read(fds[i].fd, &ev, sizeof(ev))) == (ssize_t)sizeof(ev)) {
                 process_event(app, &devices[i], &ev);
+            }
+            if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
+                touch_log("input read failed");
             }
         }
     }
