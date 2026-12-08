@@ -102,7 +102,7 @@ static void process_event(KsApp *app, TouchDevice *d, const struct input_event *
             int w = ks_screen_width(), h = ks_screen_height();
             int x = scale_coord(d->x, d->min_x, d->max_x, w) * 600 / (w ? w : 600);
             int y = scale_coord(d->y, d->min_y, d->max_y, h) * 800 / (h ? h : 800);
-            ks_handle_tap(app, x, y, 600, 800);
+            fprintf(stderr, "[BookGrove] touch release: raw=(%d,%d), scaled=(%d,%d), screen=%d\n", d->x, d->y, x, y, (int)app->screen);\n            fflush(stderr);\n            ks_handle_tap(app, x, y, 600, 800);\n            fprintf(stderr, "[BookGrove] tap handler returned\n");\n            fflush(stderr);
         }
     }
 }
