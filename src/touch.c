@@ -192,6 +192,12 @@ int ks_touch_loop(KsApp *app) {
             touch_log("poll failed with a non-EINTR error");
             return -1;
         }
+        {
+            char message[128];
+            snprintf(message, sizeof(message), "poll returned rc=%d revents=0x%x", rc,
+                     (unsigned int)fds[0].revents);
+            touch_log(message);
+        }
         for (size_t i = 0; i < device_count; ++i) {
             if (fds[i].revents & (POLLERR | POLLHUP | POLLNVAL)) {
                 touch_log("input device poll error/hangup; skipping descriptor");
@@ -201,7 +207,19 @@ int ks_touch_loop(KsApp *app) {
             struct input_event ev;
             ssize_t n;
             while ((n = read(fds[i].fd, &ev, sizeof(ev))) == (ssize_t)sizeof(ev)) {
+                char message[160];
+                snprintf(message, sizeof(message),
+                         "event read: type=%u code=%u value=%d",
+                         (unsigned int)ev.type, (unsigned int)ev.code, ev.value);
+                touch_log(message);
                 process_event(app, &devices[i], &ev);
+                touch_log("event processing returned");
+            }
+            if (n >= 0 && n != 0) {
+                char message[96];
+                snprintf(message, sizeof(message), "partial input_event read: %ld bytes",
+                         (long)n);
+                touch_log(message);
             }
             if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
                 touch_log("input read failed");
