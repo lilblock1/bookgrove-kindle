@@ -108,7 +108,11 @@ static void process_event(KsApp *app, TouchDevice *d, const struct input_event *
 }
 
 int ks_touch_loop(KsApp *app) {
+    fprintf(stderr, "[BookGrove] touch loop: scanning /dev/input\\n");
+    fflush(stderr);
     scan_touch_devices();
+    fprintf(stderr, "[BookGrove] touch loop: found %zu candidate device(s)\\n", device_count);
+    fflush(stderr);
     if (!device_count) {
         fprintf(stderr, "BookGrove: no touch input device found; check /dev/input/event* permissions and device mapping.\n");
         return -1;
@@ -124,6 +128,8 @@ int ks_touch_loop(KsApp *app) {
             if (errno == EINTR) continue;
             return -1;
         }
+        fprintf(stderr, "[BookGrove] touch loop: poll returned %d\\n", rc);
+        fflush(stderr);
         for (size_t i = 0; i < device_count; ++i) {
             if (!(fds[i].revents & POLLIN)) continue;
             struct input_event ev;
