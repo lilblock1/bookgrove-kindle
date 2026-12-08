@@ -2,6 +2,7 @@
 #include "kindle_shelf.h"
 #include "fbink.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #ifdef __linux__
@@ -134,7 +135,6 @@ static void scan_touch_devices(void) {
     }
     free(scanned);
 
-    snprintf((char[96]){0}, 96, ""); /* keep diagnostics independent of scanner internals */
     char message[96];
     snprintf(message, sizeof(message), "touch-device scan complete: %u accepted",
              (unsigned int)device_count);
