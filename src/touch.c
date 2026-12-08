@@ -33,27 +33,50 @@ static int test_bit(unsigned int bit, const unsigned long *array) {
 
 static void add_device(const char *path) {
     if (device_count >= KS_TOUCH_MAX) return;
+    char message[220];
+    snprintf(message, sizeof(message), "checking candidate %s", path);
+    touch_log(message);
     int fd = open(path, O_RDONLY | O_NONBLOCK);
-    if (fd < 0) return;
+    if (fd < 0) {
+        snprintf(message, sizeof(message), "open failed for %s: errno=%d", path, errno);
+        touch_log(message);
+        return;
+    }
     unsigned long evbits[(EV_MAX / (8 * sizeof(unsigned long))) + 1];
     unsigned long absbits[(ABS_MAX / (8 * sizeof(unsigned long))) + 1];
     memset(evbits, 0, sizeof(evbits));
     memset(absbits, 0, sizeof(absbits));
-    if (ioctl(fd, EVIOCGBIT(0, sizeof(evbits)), evbits) < 0 ||
-        !test_bit(EV_ABS, evbits) ||
-        ioctl(fd, EVIOCGBIT(EV_ABS, sizeof(absbits)), absbits) < 0) {
+    if (ioctl(fd, EVIOCGBIT(0, sizeof(evbits)), evbits) < 0) {
+        snprintf(message, sizeof(message), "%s: EVIOCGBIT(EV) failed errno=%d", path, errno);
+        touch_log(message);
+        close(fd);
+        return;
+    }
+    if (!test_bit(EV_ABS, evbits)) {
+        snprintf(message, sizeof(message), "%s: not an absolute-axis device", path);
+        touch_log(message);
+        close(fd);
+        return;
+    }
+    if (ioctl(fd, EVIOCGBIT(EV_ABS, sizeof(absbits)), absbits) < 0) {
+        snprintf(message, sizeof(message), "%s: EVIOCGBIT(ABS) failed errno=%d", path, errno);
+        touch_log(message);
         close(fd);
         return;
     }
     int ax = test_bit(ABS_X, absbits) ? ABS_X : ABS_MT_POSITION_X;
     int ay = test_bit(ABS_Y, absbits) ? ABS_Y : ABS_MT_POSITION_Y;
     if (!test_bit((unsigned int)ax, absbits) || !test_bit((unsigned int)ay, absbits)) {
+        snprintf(message, sizeof(message), "%s: no usable X/Y axes", path);
+        touch_log(message);
         close(fd);
         return;
     }
 
     struct input_absinfo xi, yi;
     if (ioctl(fd, EVIOCGABS(ax), &xi) < 0 || ioctl(fd, EVIOCGABS(ay), &yi) < 0) {
+        snprintf(message, sizeof(message), "%s: EVIOCGABS failed errno=%d", path, errno);
+        touch_log(message);
         close(fd);
         return;
     }
@@ -68,7 +91,8 @@ static void add_device(const char *path) {
     (void)ioctl(fd, EVIOCGNAME(sizeof(d->name) - 1), d->name);
     d->name[sizeof(d->name) - 1] = '\0';
     if (strstr(d->name, "accelerometer") || strstr(d->name, "Accelerometer") ||
-        strstr(d->name, "gpio-keys")) {
+        strstr(d->name, "gpio-keys") || strstr(d->name, "pwrkey") ||
+        strstr(d->name, "power")) {
         close(fd);
         return;
     }
