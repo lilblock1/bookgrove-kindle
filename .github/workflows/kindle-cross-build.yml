@@ -82,7 +82,7 @@ jobs:
       - name: Build a Kindle-targeted static FBInk library
         run: |
           make -C FBInk staticlib \
-            KINDLE=1 MINIMAL=1 DRAW=1 BITMAP=1 IMAGE=1 \
+            KINDLE=1 MINIMAL=1 DRAW=1 BITMAP=1 IMAGE=1 INPUT=true \
             CC=arm-linux-gnueabihf-gcc \
             AR=arm-linux-gnueabihf-ar \
             RANLIB=arm-linux-gnueabihf-ranlib \
@@ -94,7 +94,7 @@ jobs:
           make all \
             CC=arm-linux-gnueabihf-gcc \
             CFLAGS="-O2 -pipe -Wall -Wextra -std=c11" \
-            FBINK_CFLAGS="-I$GITHUB_WORKSPACE/FBInk" \
+            FBINK_CFLAGS="-I$GITHUB_WORKSPACE/FBInk -DFBINK_WITH_INPUT" \
             FBINK_LIBS="-L$GITHUB_WORKSPACE/FBInk/Release -l:libfbink.a -lm" \
             LDFLAGS="-static" \
             OUT=build/bookgrove-armhf
