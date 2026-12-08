@@ -2,7 +2,23 @@
 #define BOOKGROVE_TEST_FBINK_H
 #include <stdbool.h>
 #include <stdint.h>
+#include <stddef.h>
 #define FBFD_AUTO (-1)
+typedef uint32_t INPUT_DEVICE_TYPE_T;
+typedef uint32_t INPUT_SETTINGS_TYPE_T;
+enum { INPUT_TOUCHSCREEN = 1U << 3U, INPUT_ACCELEROMETER = 1U << 8U, INPUT_POWER_BUTTON = 1U << 16U };
+enum { SCAN_ONLY = 1U << 0U, NO_RECAP = 1U << 4U };
+typedef struct {
+    INPUT_DEVICE_TYPE_T type;
+    int fd;
+    bool matched;
+    char name[256];
+    char path[4096];
+} FBInkInputDevice;
+FBInkInputDevice *fbink_input_scan(INPUT_DEVICE_TYPE_T match_types,
+                                   INPUT_DEVICE_TYPE_T exclude_types,
+                                   INPUT_SETTINGS_TYPE_T settings,
+                                   size_t *dev_count);
 typedef struct {
     short int row, col;
     uint8_t fontmult;
