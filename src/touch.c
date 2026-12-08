@@ -1,5 +1,6 @@
 #define _DEFAULT_SOURCE
 #include "kindle_shelf.h"
+#include "fbink.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -104,22 +105,39 @@ static void add_device(const char *path) {
 }
 
 static void scan_touch_devices(void) {
-    touch_log("scanning /dev/input for touch devices");
-    DIR *dir = opendir("/dev/input");
-    if (!dir) {
-        touch_log("cannot open /dev/input");
+    /*
+     * Follow KOReader's Kindle approach: ask FBInk to classify input devices
+     * by capabilities instead of assuming every ABS-axis event node is touch.
+     * SCAN_ONLY avoids retaining scanner-owned descriptors; add_device opens
+     * only the classified touchscreen nodes for our existing event loop.
+     */
+    touch_log("classifying input devices with FBInk scanner");
+    size_t scanned_count = 0;
+    FBInkInputDevice *scanned = fbink_input_scan(
+        INPUT_TOUCHSCREEN,
+        INPUT_ACCELEROMETER | INPUT_POWER_BUTTON,
+        SCAN_ONLY | NO_RECAP,
+        &scanned_count
+    );
+    if (!scanned) {
+        touch_log("FBInk input scan returned no device list");
         return;
     }
-    struct dirent *entry;
-    while ((entry = readdir(dir)) != NULL && device_count < KS_TOUCH_MAX) {
-        if (strncmp(entry->d_name, "event", 5) != 0) continue;
-        char path[256];
-        snprintf(path, sizeof(path), "/dev/input/%s", entry->d_name);
-        add_device(path);
+
+    for (size_t i = 0; i < scanned_count && device_count < KS_TOUCH_MAX; ++i) {
+        if (!scanned[i].matched) continue;
+        char message[256];
+        snprintf(message, sizeof(message), "FBInk classified touchscreen: %s (%s)",
+                 scanned[i].path, scanned[i].name[0] ? scanned[i].name : "unnamed");
+        touch_log(message);
+        add_device(scanned[i].path);
     }
-    closedir(dir);
+    free(scanned);
+
+    snprintf((char[96]){0}, 96, ""); /* keep diagnostics independent of scanner internals */
     char message[96];
-    snprintf(message, sizeof(message), "touch-device scan complete: %u accepted", (unsigned int)device_count);
+    snprintf(message, sizeof(message), "touch-device scan complete: %u accepted",
+             (unsigned int)device_count);
     touch_log(message);
 }
 
